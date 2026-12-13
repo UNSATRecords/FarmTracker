@@ -10,124 +10,123 @@
 
 **Your loot. Your time. Your profit.**
 
-A lightweight desktop farming analytics and inventory management tool for STALZONE, developed by UNSAT Records.
+Лёгкий десктопный инструмент для учёта фарма и запасов в STALZONE от UNSAT Records.
 
-Built with computer vision, designed for stalkers.
+Работает на компьютерном зрении, создан для сталкеров.
 
-No game memory access. No injection. No automated gameplay. No AI inference at runtime. Just computer vision and numbers.
+Без доступа к памяти игры. Без инъекций. Без автоматизации игрового процесса. Без нейросетей во время работы. Только компьютерное зрение и цифры.
 
-[![Release](https://img.shields.io/github/v/release/UNSATRecords/FarmTracker?label=version&color=47e0a1)](https://github.com/UNSATRecords/FarmTracker/releases/latest)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078d4)](#requirements)
+[![Версия](https://img.shields.io/github/v/release/UNSATRecords/FarmTracker?label=version&color=47e0a1)](https://github.com/UNSATRecords/FarmTracker/releases/latest)
+[![Платформа](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078d4)](#требования)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)](https://dotnet.microsoft.com/)
-[![Build](https://github.com/UNSATRecords/FarmTracker/actions/workflows/build.yml/badge.svg)](https://github.com/UNSATRecords/FarmTracker/actions/workflows/build.yml)
+[![Сборка](https://github.com/UNSATRecords/FarmTracker/actions/workflows/build.yml/badge.svg)](https://github.com/UNSATRecords/FarmTracker/actions/workflows/build.yml)
 
-**[Русская версия](README.ru.md)**
+**[English version](README.en.md)**
 
 ![Dashboard](docs/screenshots/01-Dashboard.png)
 
-## What it does
+## Возможности
 
-- Press a hotkey in game. The tracker captures one frame, finds your inventory, personal storage, or stash, and counts gift stacks with OpenCV.
-- Keeps separate balances for the character inventory, personal storage, and up to two stashes in a local SQLite database.
-- Counts only new loot as farm. Moving items between storages does not inflate your numbers.
-- Tracks sessions and runs. Shows income per hour, active time without pauses, stock value, and the gift distribution.
-- Supports sales, losses, write-offs, and transfers for several items at once. Any operation can be undone.
-- Includes a compact always-on-top view for a second monitor, configurable global hotkeys, and audio feedback for each scan result.
+- Нажмите горячую клавишу в игре. Трекер снимет один кадр, найдёт инвентарь, персональный склад или схрон и посчитает стаки подарков с помощью OpenCV.
+- Остатки инвентаря, склада и до двух схронов хранятся раздельно в локальной базе SQLite.
+- Фармом считается только новая добыча. Перекладывание между хранилищами не завышает результат.
+- Учитываются сессии и ходки: доход в час, активное время без пауз, стоимость запасов, распределение подарков.
+- Продажи, потери, списания и переносы нескольких позиций сразу. Любую операцию можно отменить.
+- Компактный режим поверх окон для второго монитора, настраиваемые глобальные клавиши, звуковой сигнал по результату скана.
 
-| Storages | Compact view |
+| Хранилища | Компактный режим |
 |---|---|
-| ![Storages](docs/screenshots/02-Storage.png) | ![Compact view](docs/screenshots/07-Compact.png) |
+| ![Хранилища](docs/screenshots/02-Storage.png) | ![Компактный режим](docs/screenshots/07-Compact.png) |
 
-## What it does not do
+## Чего трекер не делает
 
-The tracker works only with what is already on your screen:
+Трекер работает только с тем, что уже видно на экране:
 
-- it does **not** read or write game memory and does **not** inject code into the game process;
-- it does **not** modify game files, intercept network traffic, or connect to game servers;
-- it does **not** press keys, move the mouse, or automate gameplay in any way;
-- it uses classic template matching only. No neural networks, no cloud services, nothing leaves your PC.
+- **не** читает и не изменяет память игры, **не** внедряет код в процесс;
+- **не** изменяет файлы игры, не перехватывает сетевой трафик, не подключается к серверам;
+- **не** нажимает клавиши, не двигает мышь и никак не автоматизирует игру;
+- использует только классическое сопоставление шаблонов: без нейросетей и облачных сервисов, данные не покидают ваш ПК.
 
-A frame is captured only when you press the scan hotkey, using the standard Windows Graphics Capture API.
+Кадр снимается только по нажатию клавиши скана через стандартный Windows Graphics Capture.
 
-EXBO has not reviewed or approved this tool. Its End-User Licence Agreement contains broadly worded rules about third-party software, and there is no guarantee that using the tracker complies with the game rules or is free from account penalties. Using it is your own decision and your own risk.
+EXBO не проверяла и не одобряла этот инструмент. В лицензионном соглашении игры есть широко сформулированные правила о стороннем ПО. Нет гарантии, что использование трекера соответствует правилам игры и не приведёт к санкциям в отношении аккаунта. Решение пользоваться им и связанный с этим риск остаются за вами.
 
-## Requirements
+## Требования
 
-- Windows 10 version 2004 or later, or Windows 11, x64.
-- STALZONE with the **Russian interface language**, full screen, **2560×1440**.
-- The tracker interface is currently in Russian.
+- Windows 10 версии 2004 или новее либо Windows 11, x64.
+- STALZONE с **русским языком интерфейса**, полноэкранный режим, **2560×1440**.
 
-## Install
+## Установка
 
-1. Download `UNSAT-Records-vX.Y.Z-win-x64.zip` from [Releases](https://github.com/UNSATRecords/FarmTracker/releases/latest).
-2. Extract it to any folder, for example `Documents\UNSAT Records`.
-3. Run `Unsat.exe`. No .NET installation is required.
+1. Скачайте `UNSAT-Records-vX.Y.Z-win-x64.zip` из [Releases](https://github.com/UNSATRecords/FarmTracker/releases/latest).
+2. Распакуйте в любую папку, например `Документы\UNSAT Records`.
+3. Запустите `Unsat.exe`. Устанавливать .NET не нужно.
 
-The app is not code-signed. If SmartScreen shows "Windows protected your PC", click **More info → Run anyway**. You can verify the archive with the published `.sha256` file.
+Приложение не подписано сертификатом. Если SmartScreen покажет «Windows защитила ваш компьютер», нажмите **«Подробнее» → «Выполнить в любом случае»**. Целостность архива можно проверить по файлу `.sha256` из релиза.
 
-## Quick start
+## Быстрый старт
 
-1. **Предметы (Items)**: set the price of each gift.
-2. **Настройки (Settings)**: choose the monitor the game runs on. Change the hotkeys if needed.
-3. In game, open your inventory and press **F8**. The first scan of each storage records its starting balance and is never counted as farm. Scan your personal storage and stashes the same way.
-4. On the **Dashboard**, press **Начать сессию (Start session)** and go farm. Later scans count new items as loot.
+1. **Предметы** — задайте цены подарков.
+2. **Настройки** — выберите монитор с игрой. При желании переназначьте клавиши.
+3. Откройте в игре инвентарь и нажмите **F8**. Первый скан каждого хранилища фиксирует исходный остаток и никогда не считается фармом. Так же отсканируйте склад и схроны.
+4. На **Dashboard** нажмите **«Начать сессию»** и фармите. Последующие сканы учитывают новые предметы как добычу.
 
-| Default hotkey | Action |
+| Клавиша по умолчанию | Действие |
 |---|---|
-| F8 | Scan the visible panels: inventory plus personal storage or stash |
-| Ctrl+F8 / Shift+F8 | Scan stash #1 / #2 when both stashes are active |
-| Ctrl+Alt+F9 | Start session |
-| Ctrl+Alt+F10 | Pause / resume |
-| Ctrl+Alt+F11 | New run |
+| F8 | Скан видимых панелей: инвентарь и склад или схрон |
+| Ctrl+F8 / Shift+F8 | Схрон №1 / №2, если активны оба |
+| Ctrl+Alt+F9 | Начать сессию |
+| Ctrl+Alt+F10 | Пауза / продолжить |
+| Ctrl+Alt+F11 | Новая ходка |
 
-Sounds: rising for new farm, a double low tone for a transfer, a short tone for no changes, a long tone for a balance check, and falling when the scan was not saved.
+Звуки: восходящий — фарм, двойной низкий — перенос, короткий — без изменений, длинный — сверка, нисходящий — скан не записан.
 
-**Tips**
+**Советы**
 
-- Scan while both panels are open after moving items into storage. The tracker sees what left the inventory and what arrived, and records a transfer, not farm.
-- If a tooltip or scrolling hides items, the scan is rejected and nothing changes. Close the tooltip and scan again, or review the frame in **CV Debugger**.
-- Changing prices revalues your stock but never rewrites the income of past sessions.
+- Переложив предметы, сканируйте, пока открыты обе панели. Трекер увидит, что ушло из инвентаря и что пришло в хранилище, и запишет перенос, а не фарм.
+- Если подсказка или прокрутка скрывает предметы, скан отклоняется и ничего не меняется. Уберите подсказку и повторите скан или разберите кадр в **CV Debugger**.
+- Изменение цен пересчитывает стоимость запасов, но не меняет доход прошлых сессий.
 
-## Recognition limits
+## Ограничения распознавания
 
-- Calibrated and tested on real 2560×1440 frames only. Other resolutions are scaled automatically but untested.
-- Recognized items: huge, big, medium, small, and modest gifts.
-- **Caviar has no reference template yet.** Upload your own cell crop in **Предметы → Загрузить эталон**. Until then caviar can only be counted manually.
-- Stack counters are read from the 1440p game font. An unreadable counter is marked `?` and never saved silently.
-- Only the visible part of a storage is counted. Long lists need several scans with manual page merging in **CV Debugger**.
-- The two stashes look identical in game, so use separate hotkeys for them.
-- Tested on a limited set of frames. The FPS impact has not been measured, but capture and recognition run only on demand, on the CPU.
+- Откалибровано и проверено только на реальных кадрах 2560×1440. Другие разрешения масштабируются автоматически, но не проверялись.
+- Распознаются огромный, большой, средний, маленький и скромный подарки.
+- **Эталона икры пока нет.** Загрузите свою вырезку ячейки в **Предметы → Загрузить эталон**. До этого икру можно учитывать только вручную.
+- Количество в стаке читается по игровому шрифту для 1440p. Неразборчивое число помечается `?` и молча не сохраняется.
+- Учитывается только видимая часть хранилища. Длинные списки требуют нескольких сканов с ручным объединением страниц в **CV Debugger**.
+- В игре оба схрона выглядят одинаково, поэтому для них отдельные клавиши.
+- Проверено на ограниченном наборе кадров. Влияние на FPS не измерялось, но захват и распознавание выполняются только по запросу и на CPU.
 
-## Updating
+## Обновление
 
-Close the tracker and extract the new archive over the old folder. Your database, prices, hotkeys, and custom templates are stored separately in `%LOCALAPPDATA%\UNSAT Records` and are kept.
+Закройте трекер и распакуйте новый архив поверх старой папки. База, цены, клавиши и пользовательские эталоны хранятся отдельно, в `%LOCALAPPDATA%\UNSAT Records`, и сохраняются.
 
-To uninstall, delete the program folder and `%LOCALAPPDATA%\UNSAT Records`.
+Для полного удаления удалите папку программы и `%LOCALAPPDATA%\UNSAT Records`.
 
-## Build from source
+## Сборка из исходников
 
-Requires the .NET 10 SDK.
+Нужен .NET 10 SDK.
 
 ```powershell
-.\UNSAT.cmd              # build on first run, then launch bin\UNSAT\Unsat.exe
-.\UNSAT.cmd update       # rebuild after changes and launch
-dotnet run --project Checks -c Release   # regression checks
-.\scripts\Release.ps1    # self-contained ZIP in artifacts\
+.\UNSAT.cmd              # сборка при первом запуске и запуск bin\UNSAT\Unsat.exe
+.\UNSAT.cmd update       # пересборка после изменений и запуск
+dotnet run --project Checks -c Release   # регрессионные проверки
+.\scripts\Release.ps1    # автономный ZIP в artifacts\
 ```
 
-Recognition checks on real frames read them from the git-ignored `TestData\` folder, because game frames show personal data:
+Проверки на реальных кадрах берут их из папки `TestData\`, которая не попадает в git: на кадрах видны личные данные.
 
 ```powershell
-dotnet run --project Checks -c Release -- --frames TestData --stacks TestData\<frame>.png
+dotnet run --project Checks -c Release -- --frames TestData --stacks TestData\<кадр>.png
 ```
 
-To release, bump `<Version>` in `Unsat.csproj`, add `docs/release-notes/vX.Y.Z.md`, commit, and push a `vX.Y.Z` tag. GitHub Actions builds the ZIP and publishes the release.
+Релиз: поднимите `<Version>` в `Unsat.csproj`, добавьте `docs/release-notes/vX.Y.Z.md`, сделайте коммит и запушьте тег `vX.Y.Z`. GitHub Actions соберёт ZIP и опубликует релиз.
 
-## Disclaimer
+## Отказ от ответственности
 
-UNSAT Records — Farm Tracker is an unofficial, free, non-commercial fan project. It is not affiliated with, endorsed, sponsored, or approved by EXBO. STALZONE and all related names, images, and interface elements are the property of EXBO.
+UNSAT Records — Farm Tracker — неофициальный бесплатный некоммерческий фанатский проект. Он не связан с EXBO и не одобрен, не спонсирован и не поддержан ею. STALZONE и все связанные названия, изображения и элементы интерфейса принадлежат EXBO.
 
-The repository includes small reference crops from game screenshots, used only for recognition. See [NOTICE.md](NOTICE.md) for the legal basis and third-party licences.
+Репозиторий содержит небольшие вырезки из игровых скриншотов, используемые только для распознавания. Правовое основание и лицензии сторонних компонентов — в [NOTICE.md](NOTICE.md).
 
 ## Credits
 
@@ -135,6 +134,6 @@ The repository includes small reference crops from game screenshots, used only f
 - Core implementation & UI modernization — GPT-6.3 Astra
 - Final QA & release engineering — Claude Opus
 
-## License
+## Лицензия
 
-The original source code of UNSAT Records — Farm Tracker is released under the [MIT License](LICENSE). STALZONE game materials and third-party components are excluded and remain under their owners' terms. See [NOTICE.md](NOTICE.md).
+Собственный исходный код UNSAT Records — Farm Tracker распространяется по [лицензии MIT](LICENSE). Игровые материалы STALZONE и сторонние компоненты под неё не подпадают и остаются на условиях своих владельцев. Подробности — в [NOTICE.md](NOTICE.md).
