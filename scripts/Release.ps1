@@ -19,7 +19,7 @@ if ($LASTEXITCODE) { throw "dotnet publish failed: $LASTEXITCODE" }
 
 $exe = Join-Path $stage 'Unsat.exe'
 if ((Get-Item $exe).VersionInfo.ProductVersion -ne $Version) { throw 'Executable version mismatch' }
-foreach ($file in 'Ogromnii.png','bolshoi.png','srednii.png','malenikii.png','skromnii.png','Calibration\StackDigits.png','Calibration\Inventory.png','Calibration\Warehouse.png','Calibration\Stash.png') {
+foreach ($file in 'Ogromnii.png','bolshoi.png','srednii.png','malenikii.png','skromnii.png','ikra.png','Calibration\StackDigits.png','Calibration\Inventory.png','Calibration\Warehouse.png','Calibration\Stash.png','Calibration\StashSquad.png') {
   if (-not (Test-Path (Join-Path $stage $file))) { throw "Missing $file" }
 }
 Get-ChildItem $stage -Filter *.pdb | Remove-Item

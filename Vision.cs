@@ -104,8 +104,16 @@ public sealed class Vision(string folder)
             string path=Template(i); if (!File.Exists(path)) continue;
             using var raw=Load(path);
             if (raw.Width<20 || raw.Height<20) continue;
-            using var tile=raw.Resize(default,scale,scale);
+            using var tile=raw.Resize(default,scale,scale,InterpolationFlags.Cubic);
             if (tile.Width>area.Width || tile.Height>area.Height) continue;
+            // Each cell column lands on its own subpixel offset (see StackDigits).
+            using var shifts=new Owned([..new[]{(.5,0d),(-.5,0d),(0d,.5),(0d,-.5)}.Select(s=>
+            {
+                var shifted=new Mat();
+                using var move=Mat.FromArray(new double[,]{{1,0,s.Item1},{0,1,s.Item2}});
+                Cv2.WarpAffine(tile,shifted,move,tile.Size(),InterpolationFlags.Linear,BorderTypes.Replicate);
+                return shifted;
+            })]);
             using var mono=raw.CvtColor(ColorConversionCodes.BGR2GRAY);
             using var thumb=mono.Resize(default,.5,.5,InterpolationFlags.Area);
             int x=thumb.Width/7, y=thumb.Height/4;
@@ -128,8 +136,20 @@ public sealed class Vision(string folder)
                 using var fine=new Mat();
                 Cv2.MatchTemplate(patch,tile,fine,TemplateMatchModes.SqDiff,mask);
                 Cv2.MinMaxLoc(fine,out double error,out _,out Point offset,out _);
-                double rms=Math.Sqrt(Math.Max(0,error)/channels);
-                double confidence=.45*peak+.55*Math.Max(0,1-rms/85);
+                double Confidence(double e) => .45*peak+.55*Math.Max(0,1-Math.Sqrt(Math.Max(0,e)/channels)/85);
+                // A half-pixel shift gains a few hundredths at most: worth it only near the threshold.
+                if (Confidence(error) is >=.75 and <.90)
+                {
+                    var around=new Rect(offset.X-1,offset.Y-1,tile.Width+2,tile.Height+2) & new Rect(0,0,patch.Width,patch.Height);
+                    using var spot=new Mat(patch,around);
+                    foreach(var shifted in shifts.Items)
+                    {
+                        Cv2.MatchTemplate(spot,shifted,fine,TemplateMatchModes.SqDiff,mask);
+                        Cv2.MinMaxLoc(fine,out double e,out _,out Point o,out _);
+                        if(e<error) { error=e; offset=new(around.X+o.X,around.Y+o.Y); }
+                    }
+                }
+                double confidence=Confidence(error);
                 if (!(confidence>=.80)) continue;
                 var box=new Rect(area.X+near.X+offset.X,area.Y+near.Y+offset.Y,tile.Width,tile.Height);
                 using var found=new Mat(image,box);
@@ -143,5 +163,11 @@ public sealed class Vision(string folder)
         foreach(var hit in hits.OrderByDescending(h=>h.Score))
             if (!selected.Any(h=>Area(h.Box & hit.Box) > .45*Math.Min(Area(h.Box),Area(hit.Box)))) selected.Add(hit);
         return selected.OrderBy(h=>h.Box.Y).ThenBy(h=>h.Box.X).ToList();
+    }
+
+    sealed class Owned(Mat[] items) : IDisposable
+    {
+        public Mat[] Items => items;
+        public void Dispose() { foreach(var m in items) m.Dispose(); }
     }
 }

@@ -40,7 +40,7 @@
     <Border Style="{StaticResource Panel}" Padding="12"><StackPanel>
      <DockPanel Margin="0,0,0,6"><TextBlock Text="{Binding Balance}" DockPanel.Dock="Right" Style="{StaticResource Title}" Foreground="{StaticResource Green}"/><TextBlock Text="Запасы" Style="{StaticResource Title}"/></DockPanel>
      <ItemsControl ItemsSource="{Binding Cards}"><ItemsControl.ItemTemplate><DataTemplate>
-      <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource Stroke}" Padding="0,4"><DockPanel><TextBlock DockPanel.Dock="Right" Width="111" TextAlignment="Right" Text="{Binding Value}"/><TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Style="{StaticResource Caption}"/><TextBlock Text="{Binding Name}"/></DockPanel></Border>
+      <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource Stroke}" Padding="0,4"><DockPanel><TextBlock DockPanel.Dock="Right" Width="111" TextAlignment="Right" Text="{Binding Value}"/><TextBlock DockPanel.Dock="Right" Text="{Binding Total}" Style="{StaticResource Caption}"/><TextBlock Text="{Binding Name}"/></DockPanel></Border>
      </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
     </StackPanel></Border>
     <StackPanel Margin="8,4">
@@ -73,7 +73,7 @@
         <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
         <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Style="{StaticResource Caption}"/><TextBlock Text="{Binding Location}" Style="{StaticResource Caption}"/></DockPanel>
         <TextBlock Style="{StaticResource Title}" Text="{Binding Value}"/>
-        <TextBlock Style="{StaticResource Caption}" Text="{Binding Scan}"/>
+        <DockPanel><TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" Text="{Binding Caviar}"/><TextBlock Style="{StaticResource Caption}" Text="{Binding Scan}"/></DockPanel>
        </StackPanel>
       </DataTemplate></ListBox.ItemTemplate>
      </ListBox>

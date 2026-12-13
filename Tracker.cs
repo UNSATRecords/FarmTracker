@@ -22,6 +22,9 @@ public sealed class Card : INotifyPropertyChanged
     public string Value {get;private set;}="";
     public string Inventory {get;private set;}="";
     public string Count {get;private set;}="";
+    public string Caviar {get;private set;}="";
+    // The compact list has one line per storage, so both counts share it.
+    public string Total {get;private set;}="";
     public void Update(Store store,long value)
     {
         Name=store.Name;
@@ -29,7 +32,9 @@ public sealed class Card : INotifyPropertyChanged
         Scan=store.Scanned?.LocalDateTime.ToString("dd.MM.yy HH:mm:ss")??"Не сканировалось";
         Value=$"{value:N0} ₽";
         Inventory=new Entry("","",store.Stock).Summary;
-        Count=$"{store.Stock.Sum(n=>(long)n):N0} шт.";
+        Count=State.Amount(store.Stock.Take(State.Caviar).Sum(n=>(long)n),0);
+        Caviar=store.Stock[State.Caviar] is >0 and var caviar ? $"{caviar:N0} икры" : "";
+        Total=State.Amount(store.Stock);
         PropertyChanged?.Invoke(this,new(null));
     }
 }
@@ -272,6 +277,15 @@ public sealed partial class Tracker : INotifyPropertyChanged, IDisposable
         UpdateOverview();
         Notify();
     }
+    void Forget(Row[] rows,string question)
+    {
+        string notes="";
+        if(rows.Any(r=>r.Event.Kind=="Ходка")) notes+="\nХодка вычитается из итогов своей сессии.";
+        if(rows.Any(r=>r.Event.Kind=="Сессия")) notes+="\nСессия удаляется вместе со своими ходками.";
+        if(!Confirm(question+notes+"\nОстатки в хранилищах не изменятся. Вернуть записи и отменить операции до этого момента будет нельзя.")) return;
+        int n=ledger.Forget(rows.Select(r=>(r.Id,r.Index)));
+        LoadStore(); Refresh(); Report($"Удалено из истории: {n}");
+    }
     void Report(string text){Status=text; Notify(nameof(Status));}
     void Change(Func<State,Entry[]> action)
     {
@@ -362,10 +376,10 @@ public sealed partial class Tracker : INotifyPropertyChanged, IDisposable
             Refresh(outcome==ScanOutcome.Unchanged);
             string label=outcome switch
             {
-                ScanOutcome.Farm=>$"Фарм +{Data.Running.Total.Sum(n=>(long)n)-before.Running.Total.Sum(n=>(long)n)} шт. · +{Data.Running.Revenue-before.Running.Revenue:N0} ₽",
+                ScanOutcome.Farm=>$"Фарм +{State.Amount(Data.Running.Total.Select((n,i)=>n-before.Running.Total[i]).ToArray())} · +{Data.Running.Revenue-before.Running.Revenue:N0} ₽",
                 ScanOutcome.Transfer=>"Перенос",ScanOutcome.Unchanged=>"Без изменений",_=>"Сохранено"
             };
-            string summary=string.Join("   ·   ",views.Select(v=>$"{Data.Get(v.Store).Name}: {v.Counts.Sum(n=>(long)n)} шт."));
+            string summary=string.Join("   ·   ",views.Select(v=>$"{Data.Get(v.Store).Name}: {State.Amount(v.Counts)}"));
             Report($"{at.LocalDateTime:HH:mm:ss}   {label}   ·   {summary}");
             Signal(outcome);
         }
@@ -470,6 +484,15 @@ public sealed partial class Tracker : INotifyPropertyChanged, IDisposable
                 case "trip": Change(s=>[s.CloseTrip(now)]); break;
                 case "finish": Change(s=>s.Finish(now)); break;
                 case "undo": if(History.Count>0 && Confirm("Отменить последнюю операцию: "+History[0].Event.Kind+"?")){ledger.Undo();ClearFrame();ClearReview();LoadStore();Refresh();Report("Операция отменена");} break;
+                case string key when key.StartsWith("forget:"):
+                    var parts=key.Split(':');
+                    var row=History.First(r=>r.Id==long.Parse(parts[1]) && r.Index==int.Parse(parts[2]));
+                    Forget([row],$"Удалить из истории «{row.Event.Kind}» · {row.Event.Detail}?");
+                    break;
+                case "clearHistory":
+                    var shown=Journal.Cast<Row>().ToArray();
+                    if(shown.Length>0) Forget(shown,$"Удалить из истории все показанные записи ({shown.Length}, фильтр «{Categories[Category]}»)?");
+                    break;
                 case "stash": Change(s=>{s.Stash(selected,StoreName,Location,false);return [new("Схрон",StoreName+" · "+Location)];}); break;
                 case "remove": if(Confirm("Освободить слот вместе со всем содержимым?")) Change(s=>{var old=s.Get(selected);s.Stash(selected,"","",true);return [new("Удаление",old.Name,old.Stock)];}); break;
                 case "op": SubmitOrder(); break;

@@ -9,7 +9,7 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\Unsat.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Product>UNSAT Records Farm Tracker</Product>
     <AssemblyTitle>UNSAT Records Farm Tracker</AssemblyTitle>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
@@ -24,7 +24,7 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.11" />
     <PackageReference Include="OpenCvSharp4" Version="4.13.0.20260627" />
     <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.13.0.20260627" />
-    <Content Include="Ogromnii.png;bolshoi.png;srednii.png;malenikii.png;skromnii.png;Calibration/*.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Ogromnii.png;bolshoi.png;srednii.png;malenikii.png;skromnii.png;ikra.png;Calibration/*.png" CopyToOutputDirectory="PreserveNewest" />
     <Resource Include="Assets\Unsat.ico" />
   </ItemGroup>
 </Project>

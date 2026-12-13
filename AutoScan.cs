@@ -32,7 +32,7 @@ public static class AutoScan
             int[] counts=new int[Catalog.Names.Length];
             foreach(var hit in hits)
             {
-                if(hit.Score<.85 || hit.DigitScore<.83 || hit.Count is not int n)
+                if(hit.Score<.85 || hit.DigitScore<StackDigits.Sure || hit.Count is not int n)
                     throw new ReviewRequired(id,$"{state.Get(id).Name}: проверьте «{hit.Name}»");
                 counts[hit.Item]=checked(counts[hit.Item]+n);
             }

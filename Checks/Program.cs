@@ -23,6 +23,7 @@ static class Program
             Cv2.SetNumThreads(2);
             Database(Path.Combine(dir,"check.db"));
             AutoAccounting(Path.Combine(dir,"automatic.db"));
+            HistoryEdits(Path.Combine(dir,"history.db"));
             if(args is ["--frames",var folder,..]) RealFrames(dir,folder);
             int stacks=Array.IndexOf(args,"--stacks");
             if(stacks>=0) Stacks(dir,args[stacks+1]);
@@ -58,7 +59,51 @@ static class Program
         store.Apply(s=>[s.Scan(1,new int[6],true,Origin.Reconcile,3,t)]);
         Check(store.Data.Stores[1].Stock.Sum()==0 && store.Data.Stores[3].Stock[0]==4,"full replacement");
         try{store.Apply(s=>{s.Stash(2,"3","",false);return [];});throw new Exception("third stash");}catch(InvalidOperationException){}
+        Check(State.Amount([17,6,0,0,0,124])=="23 подарков · 124 икры" && State.Amount([1,0,0,0,2,0])=="3 подарков","caviar is not counted as gifts");
         Console.WriteLine("SQLite, undo, inventory, sessions OK");
+    }
+    static void HistoryEdits(string file)
+    {
+        var t=new DateTimeOffset(2026,12,13,10,0,0,TimeSpan.Zero);
+        using var db=new Ledger(file);
+        db.Apply(s=>{s.Prices=[100,0,0,0,0,0];s.Start(t);return [new("Старт","Сессия")];});
+        db.Apply(s=>[s.Batch(0,[2,0,0,0,0,5],ActionKind.Farm,0)]);
+        db.Apply(s=>[s.CloseTrip(t.AddMinutes(10))]);
+        db.Apply(s=>[s.Batch(0,[3,0,0,0,0,0],ActionKind.Farm,0)]);
+        db.Apply(s=>s.Finish(t.AddMinutes(25)));
+        var stock=db.Data.Stores[0].Stock.ToArray();
+        var first=db.History().Single(r=>r.Event.Kind=="Ходка" && r.Event.Detail.EndsWith("№1"));
+        Check(db.Forget([(first.Id,first.Index)])==1 && !db.History().Any(r=>r.Id==first.Id && r.Index==first.Index && r.Event.Kind=="Ходка"),"trip removed");
+        var session=db.History().Single(r=>r.Event.Kind=="Сессия").Event;
+        Check(session is {Money:300,Counts:[3,0,0,0,0,0]} && session.Duration==TimeSpan.FromMinutes(15) && session.Detail.EndsWith("ходок: 1"),"trip leaves finished session: "+session);
+        Check(db.Data.Stores[0].Stock.SequenceEqual(stock),"history edit keeps stock");
+        try{db.Undo();throw new Exception("undo crossed a history edit");}catch(InvalidOperationException e){Check(e.Message.Contains("история"),e.Message);}
+
+        // A trip of the running session: its time and loot leave the live totals.
+        var start=t.AddHours(1);
+        db.Apply(s=>{s.Start(start);return [new("Старт","Сессия")];});
+        db.Apply(s=>[s.Batch(1,[0,4,0,0,0,0],ActionKind.Farm,0)]);
+        db.Apply(s=>[s.CloseTrip(start.AddMinutes(20))]);
+        db.Apply(s=>[s.Batch(1,[0,1,0,0,0,0],ActionKind.Farm,0)]);
+        db.Undo();
+        Check(db.Data.Stores[1].Stock[1]==4,"undo after a history edit");
+        var live=db.History().First(r=>r.Event.Kind=="Ходка");
+        db.Forget([(live.Id,live.Index)]);
+        var run=db.Data.Running;
+        Check(run.Total[1]==0 && run.Trip==1 && run.TripStart==TimeSpan.Zero && run.Elapsed(start.AddMinutes(30))==TimeSpan.FromMinutes(10) && db.Data.Stores[1].Stock[1]==4,"trip leaves running session");
+
+        // A session takes its trips; any other operation only leaves the history.
+        db.Apply(s=>s.Finish(start.AddMinutes(30)));
+        var whole=db.History().First(r=>r.Event.Kind=="Сессия");
+        Check(db.Forget([(whole.Id,whole.Index)])==2 && db.History().Count(r=>r.Event.Kind is "Сессия" or "Ходка")==2,"session takes its trips");
+        var stocks=db.Data.Stores.Select(s=>s.Stock.ToArray()).ToArray();
+        int farms=db.History().Count(r=>r.Event.Kind=="Фарм");
+        var farm=db.History().First(r=>r.Event.Kind=="Фарм");
+        db.Forget([(farm.Id,farm.Index)]);
+        Check(db.History().Count(r=>r.Event.Kind=="Фарм")==farms-1 && db.Data.Stores.Select(s=>s.Stock).Zip(stocks).All(p=>p.First.SequenceEqual(p.Second)),"operation leaves history only");
+        using(var reopened=new Ledger(file))
+            Check(reopened.History().Select(r=>r.Event).SequenceEqual(db.History().Select(r=>r.Event),EqualityComparer<Entry>.Create((a,b)=>a!.Kind==b!.Kind && a.Detail==b.Detail)) && reopened.Data.Session==null,"history edits persist");
+        Console.WriteLine("History edits: trips, sessions, operations, undo barrier OK");
     }
     static void AutoAccounting(string file)
     {
@@ -145,6 +190,67 @@ static class Program
             src.CopyTo(dst);
             var changed=cv.Search(padded,full.Area,full.Scale).Single(h=>h.Item==0);
             Check(changed.Count is null or 11,"11x read as "+changed.Quantity);
+        }
+        // The masking banner replaces the caption the stash used to be found by.
+        string masking=Path.Combine(folder,"Схрон маскировка.png");
+        if(File.Exists(masking))
+        {
+            using var frame=Vision.Load(masking);
+            var state=new State();
+            var views=AutoScan.Read(frame,cv,state,0,"F8");
+            Console.WriteLine("Маскировка схрона: "+string.Join(" | ",views.Select(v=>$"{v.Store}: {string.Join(",",v.Counts)}")));
+            Check(views.Single(v=>v.Store==0).Counts.SequenceEqual(new[]{10,2,0,0,0,35}),"stash while masking, caviar 35x");
+            Check(views.Single(v=>v.Store==3).Counts.All(n=>n==0),"no gifts or caviar in that inventory");
+            using var stale=Vision.Load(Path.Combine(folder,"Экран схрона.png"));
+            var all=cv.Search(stale,new Rect(0,0,stale.Width,stale.Height),1.34);
+            Check(all.All(h=>h.Item!=5),"caviar template matched another item");
+        }
+        string second=Path.Combine(folder,"Схрон 2 маскировка.png");
+        if(File.Exists(second))
+        {
+            using var frame=Vision.Load(second);
+            foreach(var h in cv.Search(frame,Calibration.Resolve(frame,1).Area,1.34))
+                Console.WriteLine($"  {h.Name} {h.Quantity}x предмет {h.Score:P1} цифры {h.DigitScore:P1}");
+            var views=AutoScan.Read(frame,cv,new State(),1,"F8");
+            Console.WriteLine("Схрон №2: "+string.Join(" | ",views.Select(v=>$"{v.Store}: {string.Join(",",v.Counts)}")));
+            Check(views.Single(v=>v.Store==1).Counts.SequenceEqual(new[]{19,22,0,1,0,107}),"second stash: 22 big, 19 huge, 1 small, 107 caviar");
+            Check(views.Single(v=>v.Store==3).Counts.All(n=>n==0),"inventory without gifts");
+        }
+        // The caviar badge sits behind three-digit counters; the 8 below also has its own subpixel phase.
+        foreach(var (name,expected) in new[]{("Схрон 1 икра 124.png",new[]{17,6,0,0,0,124}),("Схрон 1 икра 148.png",new[]{19,9,1,0,0,148})})
+        {
+            string caviar=Path.Combine(folder,name);
+            if(!File.Exists(caviar)) continue;
+            using var frame=Vision.Load(caviar);
+            foreach(var h in cv.Search(frame,Calibration.Resolve(frame,0).Area,1.34))
+                Console.WriteLine($"  {h.Name} {h.Quantity}x предмет {h.Score:P1} цифры {h.DigitScore:P1}");
+            var views=AutoScan.Read(frame,cv,new State(),0,"F8");
+            Console.WriteLine($"{name}: "+string.Join(" | ",views.Select(v=>$"{v.Store}: {string.Join(",",v.Counts)}")));
+            Check(views.Single(v=>v.Store==0).Counts.SequenceEqual(expected),name);
+        }
+        // "31x" sits on the badge ring, where a 3 ties with an 8; the inventory cell is in another column.
+        string ring=Path.Combine(folder,"Схрон 1 икра 279.png");
+        if(File.Exists(ring))
+        {
+            using var frame=Vision.Load(ring);
+            var (stashPlan,_,inventoryPlan)=Calibration.Visible(frame);
+            foreach(var plan in new[]{stashPlan!.Value,inventoryPlan!.Value})
+            foreach(var h in cv.Search(frame,plan.Area,plan.Scale).Where(h=>h.Item==5))
+                Console.WriteLine($"  {plan.Panel}: {h.Name} {h.Quantity}x предмет {h.Score:P1} цифры {h.DigitScore:P1}");
+            var views=AutoScan.Read(frame,cv,new State(),0,"F8");
+            Console.WriteLine("Икра 279 + 31: "+string.Join(" | ",views.Select(v=>$"{v.Store}: {string.Join(",",v.Counts)}")));
+            Check(views.Single(v=>v.Store==0).Counts.SequenceEqual(new[]{36,24,2,1,0,279}),"stash with 279 caviar");
+            Check(views.Single(v=>v.Store==3).Counts.SequenceEqual(new[]{0,0,0,0,0,31}),"31 caviar in inventory");
+        }
+        // Everything taken from the stash: the caviar icon in this inventory column matched the stash-only template under the threshold.
+        string carry=Path.Combine(folder,"Вынос икра 369.png");
+        if(File.Exists(carry))
+        {
+            using var frame=Vision.Load(carry);
+            var views=AutoScan.Read(frame,cv,new State(),1,"F8");
+            Console.WriteLine("Вынос: "+string.Join(" | ",views.Select(v=>$"{v.Store}: {string.Join(",",v.Counts)}")));
+            Check(views.Single(v=>v.Store==1).Counts.All(n=>n==0),"emptied stash");
+            Check(views.Single(v=>v.Store==3).Counts.SequenceEqual(new[]{53,56,4,5,1,369}),"carried loot in inventory");
         }
         Console.WriteLine("Real frames, empty and wrong panels, full frame, 2560x1440, leading digit OK");
     }
@@ -445,6 +551,15 @@ static class Program
         vm.SearchText="нет такой ходки";Check(vm.Journal.IsEmpty,"search should exclude unrelated events");
         vm.SearchText="";vm.Category=0;
         Check(vm.Journal.Count==vm.History.Count && vm.GiftTotal==11 && vm.Distribution.Sum(x=>x.Count)==11,"journal reset and gift distribution");
+        // The row button reaches the page command through the list; "Очистить" takes what the filter shows.
+        int entries=vm.History.Count;Pump();
+        var forget=Children<Button>(window).First(b=>b.CommandParameter is string key && key.StartsWith("forget:"));
+        forget.Command.Execute(forget.CommandParameter);Pump();
+        Check(vm.History.Count<entries && vm.GiftTotal==11 && vm.Status.StartsWith("Удалено из истории"),"forget from the journal: "+vm.Status);
+        vm.Category=2;Pump();
+        vm.Act.Execute("clearHistory");Pump();
+        Check(vm.Journal.IsEmpty && !vm.History.Any(r=>r.Event.Kind=="Ходка") && vm.GiftTotal==11,"clear filtered trips");
+        vm.Category=0;
         Check(vm.Prices.All(x=>x.Icon!=null) && vm.StockLines.All(x=>x.Icon!=null),"built-in and custom thumbnails");
         window.Width=830;window.Height=570;Pump();
         Check(vm.Narrow,"responsive navigation");
@@ -471,7 +586,7 @@ static class Program
                 var t=now.AddDays(i-7);
                 db.Apply(s=>{
                     s.Start(t);
-                    var farm=s.Batch(i%2,[i%3,1+i%4,1+i%2,3+i,2,0],ActionKind.Farm,0);
+                    var farm=s.Batch(i%2,[i%3,1+i%4,1+i%2,3+i,2,20*i],ActionKind.Farm,0);
                     return [farm,..s.Finish(t.AddMinutes(40))];
                 });
             }
@@ -500,7 +615,7 @@ static class Program
             using var stream=File.Create(Path.Combine(output,name+".png"));encoder.Save(stream);
         }
         Pump();
-        Check(model.Bars.Length==7 && model.Bars.Any(b=>b.Height==114) && model.Prices[^1].Icon==null,"real chart and missing icon");
+        Check(model.Bars.Length==7 && model.Bars.Any(b=>b.Height==114) && model.Prices.All(p=>p.Icon!=null),"real chart and caviar icon");
         var nav=Children<TabControl>(view).Single();
         model.Act.Execute("screens");Pump();
         Shot("01-Dashboard");
@@ -519,6 +634,9 @@ static class Program
         nav.SelectedIndex=5;model.Act.Execute("screens");Shot("06-Settings");
         model.Act.Execute("compact");Shot("07-Compact");model.Act.Execute("compact");
         nav.SelectedIndex=0;view.Width=960;view.Height=720;Shot("08-Narrow-150pct",1.5);
+        foreach(var scroll in Children<ScrollViewer>(view)) scroll.ScrollToEnd();
+        Shot("09-Narrow-stores-150pct",1.5);
+        nav.SelectedIndex=1;Shot("10-Narrow-storage-150pct",1.5);
         view.Close();Console.WriteLine("Rendered all screens: "+output);
     }
 }

@@ -61,7 +61,8 @@ public sealed partial class Tracker
             if(StockLines.Any(l=>l.Quantity<0 || l.UnitPrice<0)) return "Проверьте числа";
             if(operation!=(int)ActionKind.Farm && StockLines.Any(l=>l.Quantity>l.Available)) return "Недостаточно предметов";
             decimal total=StockLines.Sum(l=>(decimal)l.Quantity*l.UnitPrice);
-            return $"{StockLines.Sum(l=>(long)l.Quantity):N0} шт.   ·   {total:N0} ₽";
+            long gifts=StockLines.Take(State.Caviar).Sum(l=>(long)l.Quantity);
+            return $"{State.Amount(gifts,StockLines[State.Caviar].Quantity)}   ·   {total:N0} ₽";
         }
     }
     bool orderError;

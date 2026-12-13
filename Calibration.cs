@@ -10,10 +10,13 @@ public static class Calibration
     // Measured on 2559×1439 captures; the one-pixel difference from 1440p is rounding.
     const int ReferenceHeight = 1440;
     const double ReferenceScale = 1.34;
-    record Panel(string File, string Name, int X, int Y, Rect Grid);
-    static readonly Panel Inventory = new("Inventory", "Инвентарь", 1640,134,new(1360,290,810,860));
-    static readonly Panel Warehouse = new("Warehouse", "Персональный склад",901,1173,new(450,290,810,860));
-    static readonly Panel Stash = new("Stash", "Схрон",491,637,new(450,290,810,315));
+    record Anchor(string File, int X, int Y);
+    record Panel(string Name, Rect Grid, params Anchor[] Anchors);
+    static readonly Panel Inventory = new("Инвентарь", new(1360,290,810,860), new Anchor("Inventory",1640,134));
+    static readonly Panel Warehouse = new("Персональный склад", new(450,290,810,860), new Anchor("Warehouse",901,1173));
+    // The banner under the grid is replaced while the stash is masking; the squad
+    // checkbox caption is always shown, so it comes first.
+    static readonly Panel Stash = new("Схрон", new(450,290,810,315), new Anchor("StashSquad",1043,224), new Anchor("Stash",491,637));
 
     internal static Mat Gray(string name)
     {
@@ -38,13 +41,20 @@ public static class Calibration
 
     static ScanPlan? Locate(Mat frame,Panel panel,double factor)
     {
+        foreach(var anchor in panel.Anchors)
+            if(Locate(frame,panel,anchor,factor) is {} plan) return plan;
+        return null;
+    }
+
+    static ScanPlan? Locate(Mat frame,Panel panel,Anchor anchor,double factor)
+    {
         double ratio=Ratio(frame);
         if (ratio is < .4 or > 2.2) return null;
         int Px(int n) => (int)Math.Round(n*ratio);
         int centerOffset = (frame.Width-Px(2560))/2;
-        using var sample=Gray(panel.File);
+        using var sample=Gray(anchor.File);
         int margin=Px(40);
-        var search=new Rect(centerOffset+Px(panel.X)-margin,Px(panel.Y)-margin,
+        var search=new Rect(centerOffset+Px(anchor.X)-margin,Px(anchor.Y)-margin,
             Px(sample.Width)+2*margin,Px(sample.Height)+2*margin);
         var bounds=new Rect(0,0,frame.Width,frame.Height);
         if ((search & bounds)!=search) return null;

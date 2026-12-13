@@ -12,7 +12,7 @@ STALZONE and all related names, images, and interface elements are the property 
 
 The repository and release archive include small reference crops from STALZONE screenshots. They are used only for on-screen recognition:
 
-- `Ogromnii.png`, `bolshoi.png`, `srednii.png`, `malenikii.png`, `skromnii.png`: gift item cells;
+- `Ogromnii.png`, `bolshoi.png`, `srednii.png`, `malenikii.png`, `skromnii.png`, `ikra.png`: gift and caviar item cells;
 - `Calibration/*.png`: interface captions and inventory counter digits;
 - item thumbnails visible in `docs/screenshots/`.
 

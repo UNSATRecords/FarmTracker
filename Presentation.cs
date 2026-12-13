@@ -27,7 +27,8 @@ public sealed partial class Tracker
             return hours<1d/3600 ? "—" : $"{run.Revenue/hours:N0} ₽";
         }
     }
-    public string StockTotal=>$"{GiftTotal:N0} подарков  ·  {Data.Stores.Sum(s=>(long)s.Stock[5]):N0} икры";
+    // Caviar is not loot for sale: it turns into tree points at the base, so stock lists gifts only.
+    public string StockTotal=>$"{GiftTotal:N0} подарков";
     public long GiftTotal {get;private set;}
     public GiftShare[] Distribution {get;private set;}=[];
     static readonly Brush[] palette=[Paint(71,224,161),Paint(104,180,254),Paint(175,147,252),Paint(243,192,109),Paint(238,136,149)];

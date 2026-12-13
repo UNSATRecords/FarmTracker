@@ -29,6 +29,10 @@ public sealed class State
     public Store[] Stores { get; set; } = [new("Схрон №1",""),new("Схрон №2",""),new("Персональный склад","База"),new("Инвентарь","Персонаж")];
     public long[] Prices { get; set; } = new long[6];
     public Run? Session { get; set; }
+    // Caviar is a barter item, not a gift: every total shows it separately.
+    public const int Caviar = 5;
+    public static string Amount(long gifts,long caviar) => caviar==0 ? $"{gifts:N0} подарков" : $"{gifts:N0} подарков · {caviar:N0} икры";
+    public static string Amount(int[] counts) => Amount(counts.Take(Caviar).Sum(n=>(long)n),counts[Caviar]);
     public long Value(int[] counts) => counts.Select((n,i)=>checked(n*Prices[i])).Sum();
     public long Balance => Stores.Sum(s=>Value(s.Stock));
     public Store Get(int id) => Stores[id].Active ? Stores[id] : throw new InvalidOperationException("Сначала создайте схрон");
@@ -150,7 +154,10 @@ public record Entry(string Kind,string Detail,int[]? Counts=null,long? Money=nul
     public bool Redundant => Kind is "Автоскан" or "Полный скан" or "Частичный скан" && Counts!=null && Counts.All(n=>n==0);
     public string Summary => Counts==null ? "" : string.Join(" · ",Counts.Select((n,i)=>n==0 ? null : $"{Catalog.Names[i]} {n}").Where(x=>x!=null));
 }
-public record Row(DateTimeOffset At,Entry Event);
+public record Row(DateTimeOffset At,Entry Event,long Id=0,int Index=0)
+{
+    public string Key => $"forget:{Id}:{Index}";
+}
 
 public sealed class Ledger : IDisposable
 {
@@ -192,26 +199,115 @@ public sealed class Ledger : IDisposable
         using var c=db.CreateCommand(); c.Transaction=t;
         c.CommandText="SELECT id,events FROM journal ORDER BY id DESC";
         long? id=null;
+        bool barrier=false;
         using(var reader=c.ExecuteReader())
         {
-            // Older databases may end with many unchanged scans.
             while(reader.Read())
             {
-                if(JsonSerializer.Deserialize<Entry[]>(reader.GetString(1))!.All(e=>e.Redundant)) continue;
+                var events=JsonSerializer.Deserialize<Entry[]>(reader.GetString(1))!;
+                // Rolling back past a history edit would bring back what was removed.
+                if(events.Length==0) { barrier=true; break; }
+                // Older databases may end with many unchanged scans.
+                if(events.All(e=>e.Redundant)) continue;
                 id=reader.GetInt64(0); break;
             }
         }
-        if(id==null) throw new InvalidOperationException("Нет операций");
+        if(id==null) throw new InvalidOperationException(barrier ? "Отмена недоступна: история изменена после этой операции" : "Нет операций");
         c.CommandText="DELETE FROM journal WHERE id >= $id";
         c.Parameters.AddWithValue("$id",id.Value); c.ExecuteNonQuery(); t.Commit(); Data=Read();
     }
     public IEnumerable<Row> History()
     {
-        using var c=db.CreateCommand(); c.CommandText="SELECT at,events FROM journal ORDER BY id DESC";
+        using var c=db.CreateCommand(); c.CommandText="SELECT id,at,events FROM journal ORDER BY id DESC";
         using var r=c.ExecuteReader();
-        while(r.Read()) foreach(var e in JsonSerializer.Deserialize<Entry[]>(r.GetString(1))!)
-            if(!e.Redundant) yield return new(DateTimeOffset.Parse(r.GetString(0)),e);
+        while(r.Read())
+        {
+            var events=JsonSerializer.Deserialize<Entry[]>(r.GetString(2))!;
+            for(int i=0;i<events.Length;i++)
+                if(!events[i].Redundant) yield return new(DateTimeOffset.Parse(r.GetString(1)),events[i],r.GetInt64(0),i);
+        }
     }
+
+    // Removes entries from the history; stock snapshots stay as they are. A trip also
+    // leaves its session's totals, and a session takes its trips along. The edit is
+    // stored as a snapshot without events, which Undo does not step over.
+    public int Forget(IEnumerable<(long Id,int Index)> picked)
+    {
+        using var t=db.BeginTransaction();
+        var state=Read(t);
+        var rows=new Dictionary<long,Entry[]>();
+        using(var c=db.CreateCommand())
+        {
+            c.Transaction=t; c.CommandText="SELECT id,events FROM journal";
+            using var r=c.ExecuteReader();
+            while(r.Read()) rows[r.GetInt64(0)]=JsonSerializer.Deserialize<Entry[]>(r.GetString(1))!;
+        }
+        var removed=picked.Where(p=>rows.TryGetValue(p.Id,out var e) && p.Index>=0 && p.Index<e.Length).ToHashSet();
+        if(removed.Count==0) return 0;
+        foreach(var (id,i) in removed.ToArray())
+            if(rows[id][i] is {Kind:"Сессия"} session && SessionLabel(session) is {} label)
+                foreach(var (other,events) in rows)
+                    for(int k=0;k<events.Length;k++)
+                        if(events[k] is {Kind:"Ходка"} trip && TripLabel(trip)==label) removed.Add((other,k));
+        var changed=removed.Select(p=>p.Id).ToHashSet();
+        foreach(var (id,i) in removed)
+        {
+            var trip=rows[id][i];
+            if(trip.Kind!="Ходка" || TripLabel(trip) is not {} label) continue;
+            var counts=trip.Counts??new int[6];
+            var duration=trip.Duration??TimeSpan.Zero;
+            if(state.Session is {} run && $"{run.Start.LocalDateTime:g}"==label)
+            {
+                for(int k=0;k<counts.Length;k++) run.Total[k]=Math.Max(0,run.Total[k]-counts[k]);
+                run.Revenue=Math.Max(0,run.Revenue-(trip.Money??0));
+                // While running, the time since the last resume is counted from Since.
+                var fromSaved=run.Saved<duration ? run.Saved : duration;
+                run.Saved-=fromSaved;
+                if(run.Since is {} since) run.Since=since+(duration-fromSaved);
+                run.TripStart=Less(run.TripStart,duration);
+                run.Trip=Math.Max(1,run.Trip-1);
+                continue;
+            }
+            foreach(var (other,events) in rows)
+                for(int k=0;k<events.Length;k++)
+                    if(events[k] is {Kind:"Сессия"} session && SessionLabel(session)==label && !removed.Contains((other,k)))
+                    {
+                        int trips=int.TryParse(session.Detail[(session.Detail.LastIndexOf(' ')+1)..],out int n) ? Math.Max(0,n-1) : 0;
+                        events[k]=session with
+                        {
+                            Detail=$"С {label} · ходок: {trips}",
+                            Counts=session.Counts?.Select((x,j)=>Math.Max(0,x-(j<counts.Length?counts[j]:0))).ToArray(),
+                            Money=session.Money is long money ? Math.Max(0,money-(trip.Money??0)) : null,
+                            Duration=session.Duration is TimeSpan d ? Less(d,duration) : null
+                        };
+                        changed.Add(other);
+                    }
+        }
+        using(var c=db.CreateCommand())
+        {
+            c.Transaction=t;
+            c.CommandText="UPDATE journal SET events=$events WHERE id=$id";
+            var events=c.Parameters.Add("$events",SqliteType.Text);
+            var key=c.Parameters.Add("$id",SqliteType.Integer);
+            foreach(var id in changed)
+            {
+                events.Value=JsonSerializer.Serialize(rows[id].Where((_,k)=>!removed.Contains((id,k))));
+                key.Value=id;
+                c.ExecuteNonQuery();
+            }
+            c.Parameters.Clear();
+            c.CommandText="INSERT INTO journal(at,events,state) VALUES($at,'[]',$state)";
+            c.Parameters.AddWithValue("$at",DateTimeOffset.Now.ToString("O"));
+            c.Parameters.AddWithValue("$state",JsonSerializer.Serialize(state));
+            c.ExecuteNonQuery();
+        }
+        t.Commit(); Data=state;
+        return removed.Count;
+    }
+    static TimeSpan Less(TimeSpan a,TimeSpan b) => a>b ? a-b : TimeSpan.Zero;
+    // Trips and sessions carry their session's start time: "<start> · №2", "С <start> · ходок: 3".
+    static string? TripLabel(Entry e) => e.Detail.LastIndexOf(" · №") is int at and >0 ? e.Detail[..at] : null;
+    static string? SessionLabel(Entry e) => e.Detail.StartsWith("С ") && e.Detail.LastIndexOf(" · ходок: ") is int at and >2 ? e.Detail[2..at] : null;
     public string? Setting(string key,string? value=null)
     {
         using var c=db.CreateCommand(); c.Parameters.AddWithValue("$k",key);

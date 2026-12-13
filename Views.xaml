@@ -72,7 +72,7 @@
     </Grid>
     <DockPanel Margin="6,9,6,2"><TextBlock DockPanel.Dock="Right" Style="{StaticResource Hint}" Text="{Binding Rates}"/><TextBlock Style="{StaticResource Title}" Text="Хранилища"/></DockPanel>
     <ItemsControl ItemsSource="{Binding Cards}" ItemsPanel="{StaticResource Columns}"><ItemsControl.ItemTemplate><DataTemplate>
-     <Border Style="{StaticResource Panel}" Padding="12" ToolTip="{Binding Inventory}"><StackPanel><DockPanel><TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" Text="{Binding Count}"/><TextBlock FontWeight="SemiBold" Text="{Binding Name}"/></DockPanel><TextBlock Style="{StaticResource Title}" Text="{Binding Value}"/><TextBlock Style="{StaticResource Caption}" Text="{Binding Scan}"/></StackPanel></Border>
+     <Border Style="{StaticResource Panel}" Padding="12" ToolTip="{Binding Inventory}"><StackPanel><DockPanel><TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" Text="{Binding Count}"/><TextBlock FontWeight="SemiBold" Text="{Binding Name}"/></DockPanel><TextBlock Style="{StaticResource Title}" Text="{Binding Value}"/><DockPanel><TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" Text="{Binding Caviar}"/><TextBlock Style="{StaticResource Caption}" Text="{Binding Scan}"/></DockPanel></StackPanel></Border>
     </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
     <TextBlock Text="{Binding Breakdown}" Style="{StaticResource Hint}" Margin="10,4"/>
    </StackPanel>
@@ -106,12 +106,13 @@
  <DataTemplate x:Key="HistoryPage">
   <Border Style="{StaticResource Panel}"><DockPanel>
    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+    <Button DockPanel.Dock="Right" Content="Очистить" CommandParameter="clearHistory" Style="{StaticResource Quiet}" ToolTip="Удалить из истории все записи, показанные с текущим фильтром и поиском"/>
     <ComboBox DockPanel.Dock="Right" Width="193" ItemsSource="{Binding Categories}" SelectedIndex="{Binding Category}"/>
     <TextBox Width="240" DockPanel.Dock="Right" Text="{Binding SearchText,UpdateSourceTrigger=PropertyChanged}" ToolTip="Поиск по предмету, операции или месту"/>
     <TextBlock DockPanel.Dock="Right" Style="{StaticResource Icon}" Text="&#xE721;" Foreground="{StaticResource Muted}"/>
     <TextBlock Style="{StaticResource Title}" Text="Журнал операций"/>
    </DockPanel>
-   <Grid DockPanel.Dock="Top" Margin="4,0,20,10" TextElement.Foreground="{StaticResource Muted}" TextElement.FontSize="12"><Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="175"/><ColumnDefinition/><ColumnDefinition Width="144"/></Grid.ColumnDefinitions>
+   <Grid DockPanel.Dock="Top" Margin="4,0,20,10" TextElement.Foreground="{StaticResource Muted}" TextElement.FontSize="12"><Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="175"/><ColumnDefinition/><ColumnDefinition Width="144"/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
     <TextBlock Text="Дата и время"/><TextBlock Grid.Column="1" Text="Событие"/><TextBlock Grid.Column="2" Text="Детали"/><TextBlock Grid.Column="3" Text="Сумма" HorizontalAlignment="Right"/>
    </Grid>
    <Grid>
@@ -119,13 +120,16 @@
     <ListBox ItemsSource="{Binding Journal}" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible" VirtualizingPanel.VirtualizationMode="Recycling">
      <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="Row" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Stroke}" Padding="4,10" Background="Transparent"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{StaticResource Elevated}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="{StaticResource Tint}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle>
      <ListBox.ItemTemplate><DataTemplate>
-      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="175"/><ColumnDefinition/><ColumnDefinition Width="144"/></Grid.ColumnDefinitions>
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="175"/><ColumnDefinition/><ColumnDefinition Width="144"/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
        <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding At.LocalDateTime,StringFormat=HH:mm:ss}"/><TextBlock Style="{StaticResource Caption}" Margin="4,0" Text="{Binding At.LocalDateTime,StringFormat=dd.MM.yyyy}"/></StackPanel>
        <Border Grid.Column="1" x:Name="Badge" Style="{StaticResource Pill}" HorizontalAlignment="Left"><TextBlock x:Name="Kind" Text="{Binding Event.Kind}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Green}"/></Border>
        <StackPanel Grid.Column="2" VerticalAlignment="Center"><TextBlock Text="{Binding Event.Detail}" TextWrapping="Wrap"/><TextBlock Style="{StaticResource Hint}" Text="{Binding Event.Summary}" x:Name="Counts"/></StackPanel>
        <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right"><TextBlock FontWeight="SemiBold" TextAlignment="Right" Text="{Binding Event.Money,StringFormat={}{0:N0} ₽,TargetNullValue=—}"/><TextBlock x:Name="Elapsed" TextAlignment="Right" Style="{StaticResource Caption}" Text="{Binding Event.Duration,StringFormat=c}"/></StackPanel>
+       <Button Grid.Column="4" x:Name="Forget" Style="{StaticResource Quiet}" Margin="6,0,0,0" Padding="7,5" FontFamily="{StaticResource Symbols}" FontSize="13" Content="&#xE74D;" ToolTip="Удалить из истории" Command="{Binding DataContext.Act,RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding Key}" Opacity="0"/>
       </Grid>
       <DataTemplate.Triggers>
+       <DataTrigger Binding="{Binding IsMouseOver,RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter TargetName="Forget" Property="Opacity" Value="1"/></DataTrigger>
+       <DataTrigger Binding="{Binding IsSelected,RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter TargetName="Forget" Property="Opacity" Value="1"/></DataTrigger>
        <DataTrigger Binding="{Binding Event.Duration}" Value="{x:Null}"><Setter TargetName="Elapsed" Property="Visibility" Value="Collapsed"/></DataTrigger>
        <DataTrigger Binding="{Binding Event.Summary}" Value=""><Setter TargetName="Counts" Property="Visibility" Value="Collapsed"/></DataTrigger>
        <DataTrigger Binding="{Binding Event.Kind}" Value="Списание"><Setter TargetName="Badge" Property="Background" Value="#402C29"/><Setter TargetName="Kind" Property="Foreground" Value="{StaticResource Danger}"/></DataTrigger>
