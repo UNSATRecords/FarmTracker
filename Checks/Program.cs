@@ -133,6 +133,25 @@ static class Program
         Record(View(3,4));
         Check(ledger.Data.Balance==500 && ledger.Data.Running.Total[0]==3,"paused reconciliation");
         Console.WriteLine("Automatic baseline, repeats, gains, transfers, partial, undo and pause OK");
+        Caviar(file+"-caviar");
+    }
+    // Caviar counts only in stashes: carried out it leaves the books, elsewhere it is ignored.
+    static void Caviar(string file)
+    {
+        using var ledger=new Ledger(file);
+        var at=DateTimeOffset.Now;
+        void Record(params Observation[] views)=>ledger.Apply(s=>AutoScan.Apply(s,views,at=at.AddSeconds(1)));
+        ledger.Apply(s=>{s.Start(at);s.Stores[3].Stock[5]=12;s.Stores[3].Scanned=at;return [new("Старт","")];});
+        Record(new(0,[2,0,0,0,0,30]),new(3,[0,0,0,0,0,7]));
+        Check(ledger.Data.Stores[0].Stock is [2,0,0,0,0,30] && ledger.Data.Stores[3].Stock[5]==0 && ledger.Data.Running.Total.All(n=>n==0),"stash baseline, stale inventory caviar dropped");
+        Record(new(0,[2,0,0,0,0,45]),new(3,[0,0,0,0,0,7]));
+        Check(ledger.Data.Running.Total[5]==15 && ledger.Data.Stores[3].Stock[5]==0,"caviar farm in the stash, inventory caviar ignored");
+        Record(new(0,[0,0,0,0,0,0]),new(3,[2,0,0,0,0,45]));
+        Check(ledger.Data.Stores[0].Stock.All(n=>n==0) && ledger.Data.Stores[3].Stock is [2,0,0,0,0,0] && ledger.Data.Running.Total[5]==15,"carried out: gifts moved, caviar written off");
+        Check(ledger.History().Take(3).Any(r=>r.Event is {Kind:"Списание",Counts:[0,0,0,0,0,45]} && r.Event.Detail.EndsWith("икра вынесена")),"caviar leaves with a record");
+        Record(new(2,[2,0,0,0,0,9]),new(3,[0,0,0,0,0,0]));
+        Check(ledger.Data.Stores[2].Stock is [2,0,0,0,0,0] && ledger.Data.Stores[3].Stock.All(n=>n==0),"warehouse ignores caviar");
+        Console.WriteLine("Caviar: stash only, carried out, ignored elsewhere OK");
     }
     static void RealFrames(string dir,string folder)
     {
@@ -240,7 +259,7 @@ static class Program
             var views=AutoScan.Read(frame,cv,new State(),0,"F8");
             Console.WriteLine("Икра 279 + 31: "+string.Join(" | ",views.Select(v=>$"{v.Store}: {string.Join(",",v.Counts)}")));
             Check(views.Single(v=>v.Store==0).Counts.SequenceEqual(new[]{36,24,2,1,0,279}),"stash with 279 caviar");
-            Check(views.Single(v=>v.Store==3).Counts.SequenceEqual(new[]{0,0,0,0,0,31}),"31 caviar in inventory");
+            Check(views.Single(v=>v.Store==3).Counts.All(n=>n==0),"inventory ignores its 31 caviar");
         }
         // Everything taken from the stash: the caviar icon in this inventory column matched the stash-only template under the threshold.
         string carry=Path.Combine(folder,"Вынос икра 369.png");
@@ -250,7 +269,7 @@ static class Program
             var views=AutoScan.Read(frame,cv,new State(),1,"F8");
             Console.WriteLine("Вынос: "+string.Join(" | ",views.Select(v=>$"{v.Store}: {string.Join(",",v.Counts)}")));
             Check(views.Single(v=>v.Store==1).Counts.All(n=>n==0),"emptied stash");
-            Check(views.Single(v=>v.Store==3).Counts.SequenceEqual(new[]{53,56,4,5,1,369}),"carried loot in inventory");
+            Check(views.Single(v=>v.Store==3).Counts.SequenceEqual(new[]{53,56,4,5,1,0}),"carried gifts in inventory, caviar ignored");
         }
         Console.WriteLine("Real frames, empty and wrong panels, full frame, 2560x1440, leading digit OK");
     }

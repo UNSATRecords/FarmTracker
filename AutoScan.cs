@@ -10,6 +10,10 @@ public sealed class ReviewRequired(int store,string reason) : Exception(reason)
 
 public static class AutoScan
 {
+    // Caviar is farm only while it sits in a stash. Carried out, it turns into tree
+    // points at the base, so the inventory and the personal storage ignore it.
+    public static bool Tracks(int store,int item) => item!=State.Caviar || store is 0 or 1;
+
     public static Observation[] Read(Mat frame,Vision cv,State state,int? stash,string key)
     {
         var panels=Calibration.Visible(frame);
@@ -32,6 +36,7 @@ public static class AutoScan
             int[] counts=new int[Catalog.Names.Length];
             foreach(var hit in hits)
             {
+                if(!Tracks(id,hit.Item)) continue;
                 if(hit.Score<.85 || hit.DigitScore<StackDigits.Sure || hit.Count is not int n)
                     throw new ReviewRequired(id,$"{state.Get(id).Name}: проверьте «{hit.Name}»");
                 counts[hit.Item]=checked(counts[hit.Item]+n);
@@ -44,8 +49,11 @@ public static class AutoScan
 
     public static Entry[] Apply(State state,Observation[] views,DateTimeOffset at)
     {
+        views=[..views.Select(v=>v with {Counts=[..v.Counts.Select((n,i)=>Tracks(v.Store,i) ? n : 0)]})];
         // Validate the entire frame before writing either panel. A drop is not a loss:
         // scrolling and tooltips can hide stacks. Only a visible counterpart justifies it.
+        // Caviar has no counterpart: every stash scan also reads the inventory, which
+        // ignores it. A caviar drop leaves the books instead.
         for(int side=0;side<views.Length;side++)
         {
             var view=views[side];
@@ -53,12 +61,21 @@ public static class AutoScan
             for(int i=0;i<view.Counts.Length;i++)
             {
                 int drop=store.Stock[i]-view.Counts[i];
-                if(drop<=0) continue;
+                if(drop<=0 || i==State.Caviar) continue;
                 if(views.Length==1 || views[1-side].Counts[i]-state.Get(views[1-side].Store).Stock[i]<drop)
                     throw new ReviewRequired(view.Store,$"{store.Name}: не видно {drop} шт. «{Catalog.Names[i]}». Остатки сохранены без изменений");
             }
         }
         List<Entry> entries=[];
+        foreach(var view in views)
+        {
+            int left=state.Get(view.Store).Stock[State.Caviar]-view.Counts[State.Caviar];
+            if(left>0)
+            {
+                var off=state.Operate(view.Store,State.Caviar,left,ActionKind.WriteOff,0);
+                entries.Add(off with {Detail=off.Detail+(Tracks(view.Store,State.Caviar) ? " · икра вынесена" : " · икра здесь не учитывается")});
+            }
+        }
         if(views.Length==2)
         {
             for(int side=0;side<2;side++)

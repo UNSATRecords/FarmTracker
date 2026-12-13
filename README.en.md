@@ -119,17 +119,17 @@ The stash window has to be open when you scan. The tracker finds the stash by th
 <summary><b>How do I carry loot from a stash to the base so everything is counted right?</b></summary>
 
 1. Open the stash and press "Взять все [X]" (take all) in game.
-2. **Without closing the window**, press this stash's hotkey. The tracker sees the stash emptied and the inventory filled, and records a transfer.
+2. **Without closing the window**, press this stash's hotkey. The tracker sees the gifts move from the stash to the inventory and records a transfer. Caviar taken from the stash is written off as "икра вынесена" (caviar carried out): the inventory and the personal storage don't track it.
 3. Only then press "Забрать схрон" (pick up stash) and head to the base.
 4. At the base, open your personal storage, move the loot, and press **F8** while both the storage and the inventory are visible. A transfer from the inventory to the storage is recorded.
 
-Gifts and caviar have to be visible in the inventory when you scan. If they are below the visible area, scroll or move them to the top.
+Gifts have to be visible in the inventory when you scan. If they are below the visible area, scroll or move them to the top.
 </details>
 
 <details>
 <summary><b>I forgot to scan at the stash. How do I fix it?</b></summary>
 
-Before the next scan, record the transfer yourself: **Хранилища** → stash card → **Перенос (Transfer)** → pick **Инвентарь** in the list on the right → **Все (All)** in every row you need → **Перенести (Transfer)**. The **Все подарки (All gifts)** button skips caviar; use **Все** in its row.
+Before the next scan, record the gift transfer yourself: **Хранилища** → stash card → **Перенос (Transfer)** → pick **Инвентарь** in the list on the right → **Все подарки (All gifts)** → **Перенести (Transfer)**. Leave the caviar alone: it is written off on the next scan of that stash.
 
 Otherwise the tracker can't tell where the loot in your inventory or storage came from. During a session it counts it as new farm, and the loot ends up counted twice: in the stash and in the storage.
 </details>
@@ -137,7 +137,7 @@ Otherwise the tracker can't tell where the loot in your inventory or storage cam
 <details>
 <summary><b>A scan was rejected with "не видно N шт." (N items not visible). Why?</b></summary>
 
-The tracker doesn't write items off on its own (see the key rule above). If the items really are gone (sold, lost, died, caviar turned into tree points), record that first in **Хранилища**: **Продажа (Sale)**, **Потеря (Loss)**, or **Списание (Write-off)**. Then scan again. If the items are still there but hidden, close the tooltip or scroll back and scan again.
+The tracker doesn't write gifts off on its own (see the key rule above). If they really are gone (sold, lost, died), record that first in **Хранилища**: **Продажа (Sale)**, **Потеря (Loss)**, or **Списание (Write-off)**. Then scan again. If the items are still there but hidden, close the tooltip or scroll back and scan again.
 </details>
 
 <details>
@@ -151,9 +151,11 @@ The tracker doesn't write items off on its own (see the key rule above). If the 
 <details>
 <summary><b>How is caviar tracked?</b></summary>
 
-Caviar is recognized and counted apart from gifts: in stashes, in the inventory, and in session and run totals. It is not part of the stock value; its default price is 0 ₽.
+Caviar is tracked **in stashes only**. A caviar gain in a stash during a session is farm; it goes into session and run totals apart from gifts. It is not part of the stock value; its default price is 0 ₽.
 
-If caviar turned into tree points, write it off before you scan that storage again: **Хранилища** → the storage → **Списание (Write-off)** → **Все** in the "Икра" (caviar) row → **Списать (Write off)**. Otherwise the scan is rejected with "не видно".
+The inventory and the personal storage don't recognize or count caviar: at the base it turns into tree points on its own and doesn't get in the way of scans. When a stash holds less caviar than before, the tracker writes the difference off as "икра вынесена" (caviar carried out), with nothing to confirm.
+
+So don't cover the caviar in a stash with a tooltip while scanning: hidden caviar is written off too. If that happens, press **Отменить (Undo)** and scan again.
 </details>
 
 <details>
@@ -215,7 +217,7 @@ If it keeps happening, save the frame with **CV Debugger → Сохранить 
 <details>
 <summary><b>Does it count the whole inventory or only what's visible?</b></summary>
 
-Only what's visible. Keep gifts and caviar at the top of the inventory. If a storage doesn't fit on screen, scan it in parts in **CV Debugger** and merge the pages by hand.
+Only what's visible. Keep gifts at the top of the inventory. If a storage doesn't fit on screen, scan it in parts in **CV Debugger** and merge the pages by hand.
 </details>
 
 <details>
@@ -277,7 +279,7 @@ Recognition checks on real frames read them from the git-ignored `TestData\` fol
 dotnet run --project Checks -c Release -- --frames TestData --stacks TestData\<frame>.png
 ```
 
-To release, bump `<Version>` in `Unsat.csproj`, add `docs/release-notes/vX.Y.Z.md`, commit, and push a `vX.Y.Z` tag. GitHub Actions builds the ZIP and publishes the release.
+To release, bump `<Version>` in `Unsat.csproj`, add `docs/release-notes/vX.Y.Z.md` in Russian and English, commit, and push a `vX.Y.Z` tag. GitHub Actions builds the ZIP and publishes the release.
 
 ## Disclaimer
 
