@@ -90,6 +90,9 @@ public sealed class Vision(string folder)
         if (score>=.83 && text.EndsWith('x') && int.TryParse(text[..^1],out int n) && n>0) return (n,score);
         return (null, text.Length==0 ? 0 : score);
     }
+    // The game's digit font first; trained glyphs only if even the suffix doesn't match it.
+    internal (int?,double) Count(Mat found,double scale,StackDigits digits,ref List<(char Key,byte[] Data)>? alphabet)
+        => digits.TryRead(found,scale,out var printed) ? printed : ReadNumber(found,scale,alphabet??=Alphabet());
     public List<Hit> Search(Mat image, Rect area, double scale)
     {
         if (scale is < .5 or > 3 || !double.IsFinite(scale)) throw new ArgumentException("Масштаб: 50–300 %");
@@ -153,8 +156,7 @@ public sealed class Vision(string folder)
                 if (!(confidence>=.80)) continue;
                 var box=new Rect(area.X+near.X+offset.X,area.Y+near.Y+offset.Y,tile.Width,tile.Height);
                 using var found=new Mat(image,box);
-                var (count,digitScore)=digits.TryRead(found,scale,out var printed)
-                    ? printed : ReadNumber(found,scale,alphabet??=Alphabet());
+                var (count,digitScore)=Count(found,scale,digits,ref alphabet);
                 hits.Add(new(i,box,confidence,count,digitScore));
             }
         }

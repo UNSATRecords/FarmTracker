@@ -279,6 +279,12 @@ Recognition checks on real frames read them from the git-ignored `TestData\` fol
 dotnet run --project Checks -c Release -- --frames TestData --stacks TestData\<frame>.png
 ```
 
+A synthetic stress test for reading counts draws every number from 1 to 999, plus a sample of four-digit ones, with the game's own digit samples over cell corners taken from the `TestData\` frames, at half-pixel offsets and slight downscales. It fails if any number is read wrong. Rejections are reported by item, number length and cause, with examples saved to `artifacts\synthetic\`. A full run takes several minutes; `SYN_STEP=7` takes every seventh number.
+
+```powershell
+dotnet run --project Checks -c Release -- --synthetic TestData
+```
+
 To release, bump `<Version>` in `Unsat.csproj`, add `docs/release-notes/vX.Y.Z.md` in Russian and English, commit, and push a `vX.Y.Z` tag. GitHub Actions builds the ZIP and publishes the release.
 
 ## Disclaimer

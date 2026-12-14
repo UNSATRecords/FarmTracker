@@ -21,6 +21,11 @@ static class Program
         try
         {
             Cv2.SetNumThreads(2);
+            if(args is ["--synthetic",var backgrounds,..])
+            {
+                Synthetic.Run(dir,backgrounds,args.Length>2 ? args[2] : Path.Combine("artifacts","synthetic"));
+                return;
+            }
             Database(Path.Combine(dir,"check.db"));
             AutoAccounting(Path.Combine(dir,"automatic.db"));
             HistoryEdits(Path.Combine(dir,"history.db"));
@@ -260,6 +265,26 @@ static class Program
             Console.WriteLine("Икра 279 + 31: "+string.Join(" | ",views.Select(v=>$"{v.Store}: {string.Join(",",v.Counts)}")));
             Check(views.Single(v=>v.Store==0).Counts.SequenceEqual(new[]{36,24,2,1,0,279}),"stash with 279 caviar");
             Check(views.Single(v=>v.Store==3).Counts.All(n=>n==0),"inventory ignores its 31 caviar");
+        }
+        // "38x": the 3's curled ends cover all but two pixels of the 8's own strokes on the ring.
+        string small=Path.Combine(folder,"Схрон икра 38.png");
+        if(File.Exists(small))
+        {
+            using var frame=Vision.Load(small);
+            var views=AutoScan.Read(frame,cv,new State(),0,"F8");
+            Console.WriteLine("Икра 38: "+string.Join(" | ",views.Select(v=>$"{v.Store}: {string.Join(",",v.Counts)}")));
+            Check(views.Single(v=>v.Store==0).Counts.SequenceEqual(new[]{2,4,0,0,0,38}),"stash with 38 caviar");
+            Check(views.Single(v=>v.Store==3).Counts.All(n=>n==0),"inventory without gifts");
+        }
+        // A 2551x1437 screenshot: "6x" ties with 8, and the 8 found a pixel apart keeps one dark pixel of its own.
+        string big=Path.Combine(folder,"Схрон 2 большой 6.png");
+        if(File.Exists(big))
+        {
+            using var frame=Vision.Load(big);
+            var views=AutoScan.Read(frame,cv,new State(),1,"F8");
+            Console.WriteLine("Схрон 2 большой 6: "+string.Join(" | ",views.Select(v=>$"{v.Store}: {string.Join(",",v.Counts)}")));
+            Check(views.Single(v=>v.Store==1).Counts.SequenceEqual(new[]{1,6,0,0,0,56}),"second stash: 1 huge, 6 big, 56 caviar");
+            Check(views.Single(v=>v.Store==3).Counts.All(n=>n==0),"inventory without gifts");
         }
         // Everything taken from the stash: the caviar icon in this inventory column matched the stash-only template under the threshold.
         string carry=Path.Combine(folder,"Вынос икра 369.png");
